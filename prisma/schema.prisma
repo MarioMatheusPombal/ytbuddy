@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model CanalConfig {
+  id          Int      @id @default(1)
+  nome        String
+  nicho       String
+  keywords    String[]
+  publico     String
+  regiao      String   @default("BR")
+  frequencia  String
+  diasSemana  String[]
+  tom         String
+  estilo      String
+  subreddits  String[]
+  ytApiKey    String?
+  iaApiKey    String?
+  iaProvider  String?
+  configurado Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@map("canal_config")
+}
+
+model Tendencia {
+  id        Int      @id @default(autoincrement())
+  titulo    String
+  descricao String?
+  fonte     String
+  interesse Int?
+  url       String?
+  thumbnail String?
+  metadata  Json?
+  criadoEm  DateTime @default(now())
+
+  @@map("tendencias")
+}
+
+model Roteiro {
+  id           Int       @id @default(autoincrement())
+  titulo       String
+  tema         String
+  duracao      Int       @default(10)
+  framework    String    @default("PAS")
+  gancho       String?   @db.Text
+  corpo        String?   @db.Text
+  payoff       String?   @db.Text
+  promptGerado String?   @db.Text
+  status       String    @default("rascunho")
+  postagem     Postagem?
+  criadoEm     DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("roteiros")
+}
+
+model Postagem {
+  id           Int       @id @default(autoincrement())
+  titulo       String?
+  dataAlvo     DateTime
+  status       String    @default("planejado")
+  roteiro      Roteiro?  @relation(fields: [roteiroId], references: [id])
+  roteiroId    Int?      @unique
+  temaSugerido String?
+  tipoVideo    String?
+  notas        String?   @db.Text
+  criadoEm     DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("postagens")
+}

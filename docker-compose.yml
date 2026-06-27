@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ytchannel_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ytchannel
+      POSTGRES_USER: ytuser
+      POSTGRES_PASSWORD: ytpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ytuser -d ytchannel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+    name: ytchannel_pgdata
