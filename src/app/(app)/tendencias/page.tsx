@@ -34,6 +34,7 @@ export default function TendenciasPage() {
   const [tendencias, setTendencias] = useState<Tendencia[]>([]);
   const [fonte, setFonte] = useState("all");
   const [atualizando, setAtualizando] = useState(false);
+  const [errosFontes, setErrosFontes] = useState<Record<string, string>>({});
 
   const carregar = useCallback(async () => {
     const url = fonte === "all" ? "/api/tendencias?limit=50" : `/api/tendencias?fonte=${fonte}&limit=30`;
@@ -45,7 +46,9 @@ export default function TendenciasPage() {
 
   const atualizar = async () => {
     setAtualizando(true);
-    await fetch("/api/tendencias/atualizar", { method: "POST" });
+    const res = await fetch("/api/tendencias/atualizar", { method: "POST" });
+    const json = await res.json().catch(() => ({}));
+    setErrosFontes(json.erros ?? {});
     await carregar();
     setAtualizando(false);
   };
@@ -59,6 +62,16 @@ export default function TendenciasPage() {
           {atualizando ? "Buscando..." : "Atualizar"}
         </Button>
       </div>
+
+      {Object.keys(errosFontes).length > 0 && (
+        <div className="p-3 rounded-lg border border-yellow-600/30 bg-yellow-600/10 text-sm space-y-1">
+          {Object.entries(errosFontes).map(([f, msg]) => (
+            <p key={f} className="text-yellow-400">
+              <span className="font-medium capitalize">{f}:</span> {msg}
+            </p>
+          ))}
+        </div>
+      )}
 
       {/* Filtros de fonte */}
       <div className="flex gap-2">

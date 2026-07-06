@@ -45,6 +45,7 @@ export default function DashboardPage() {
   const [canal, setCanal] = useState<{ nome: string; nicho: string } | null>(null);
   const [atualizando, setAtualizando] = useState(false);
   const [ultimaAt, setUltimaAt] = useState<string>("");
+  const [errosFontes, setErrosFontes] = useState<Record<string, string>>({});
 
   const carregarDados = useCallback(async () => {
     const [tRes, pRes, cRes] = await Promise.all([
@@ -62,7 +63,9 @@ export default function DashboardPage() {
 
   const atualizar = async () => {
     setAtualizando(true);
-    await fetch("/api/tendencias/atualizar", { method: "POST" });
+    const res = await fetch("/api/tendencias/atualizar", { method: "POST" });
+    const json = await res.json().catch(() => ({}));
+    setErrosFontes(json.erros ?? {});
     await carregarDados();
     setUltimaAt(new Date().toLocaleTimeString("pt-BR"));
     setAtualizando(false);
@@ -92,6 +95,16 @@ export default function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {Object.keys(errosFontes).length > 0 && (
+        <div className="p-3 rounded-lg border border-yellow-600/30 bg-yellow-600/10 text-sm space-y-1">
+          {Object.entries(errosFontes).map(([fonte, msg]) => (
+            <p key={fonte} className="text-yellow-400">
+              <span className="font-medium capitalize">{fonte}:</span> {msg}
+            </p>
+          ))}
+        </div>
+      )}
 
       {/* Stats rápidas */}
       <div className="grid grid-cols-3 gap-4">

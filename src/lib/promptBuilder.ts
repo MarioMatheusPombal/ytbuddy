@@ -8,6 +8,31 @@ interface CanalProfile {
   estilo: string;
 }
 
+export interface EstrategiaDados {
+  frequencia: string;
+  diasSemana: string[];
+  roteiros: {
+    titulo: string;
+    tema: string;
+    framework: string;
+    status: string;
+    criadoEm: Date | string;
+  }[];
+  postagens: {
+    titulo?: string | null;
+    temaSugerido?: string | null;
+    tipoVideo?: string | null;
+    status: string;
+    dataAlvo: Date | string;
+  }[];
+  tendencias: {
+    titulo: string;
+    fonte: string;
+    descricao?: string | null;
+    interesse?: number | null;
+  }[];
+}
+
 interface RoteiroParams {
   tema: string;
   duracao: number;
@@ -106,6 +131,120 @@ Entregue o roteiro em seções claras:
 Ao final, gere:
 - 5 opções de título otimizados para CTR (com número, emoção ou promessa de transformação)
 - 1 descrição de thumbnail: elementos visuais, expressão facial, cores, texto sobreposto`;
+}
+
+function formatarData(d: Date | string): string {
+  return new Date(d).toLocaleDateString("pt-BR");
+}
+
+export function buildPromptEstrategia(canal: CanalProfile, dados: EstrategiaDados): string {
+  const roteirosTxt = dados.roteiros.length
+    ? dados.roteiros
+        .map(
+          (r) =>
+            `- "${r.titulo}" | tema: ${r.tema} | framework: ${r.framework} | status: ${r.status} | criado em ${formatarData(r.criadoEm)}`
+        )
+        .join("\n")
+    : "(nenhum roteiro criado ainda)";
+
+  const postagensTxt = dados.postagens.length
+    ? dados.postagens
+        .map(
+          (p) =>
+            `- ${formatarData(p.dataAlvo)} | ${p.titulo ?? p.temaSugerido ?? "sem título"} | tipo: ${p.tipoVideo ?? "?"} | status: ${p.status}`
+        )
+        .join("\n")
+    : "(nenhuma postagem registrada ainda)";
+
+  const porFonte = (fonte: string) =>
+    dados.tendencias
+      .filter((t) => t.fonte === fonte)
+      .slice(0, 10)
+      .map((t) => `- ${t.titulo}${t.descricao ? ` (${t.descricao})` : ""}`)
+      .join("\n") || "(sem dados — atualize as tendências no sistema)";
+
+  return `# PROMPT DE ESTRATÉGIA DE CONTEÚDO — ANÁLISE COMPLETA DO CANAL
+# Cole este prompt inteiro no Claude.ai, ChatGPT, Gemini ou outra IA da sua escolha.
+# Se tiver dados do YouTube Studio (views, CTR, retenção), cole-os no final antes de enviar.
+# ─────────────────────────────────────────────────────────────────────
+
+Você é um estrategista sênior de conteúdo para YouTube, especialista em crescimento
+de canais, algoritmo de recomendação, CTR, retenção de audiência e tendências.
+Analise TODOS os dados abaixo antes de responder.
+
+## 1. PERFIL DO CANAL
+- Nome: ${canal.nome}
+- Nicho: ${canal.nicho}
+- Palavras-chave: ${canal.keywords.join(", ")}
+- Público-alvo: ${canal.publico}
+- Região: ${canal.regiao}
+- Tom de voz: ${canal.tom}
+- Estilo: ${canal.estilo}
+- Frequência de postagem: ${dados.frequencia} (dias: ${dados.diasSemana.join(", ")})
+
+## 2. VÍDEOS/ROTEIROS JÁ PRODUZIDOS (histórico do canal)
+${roteirosTxt}
+
+## 3. CALENDÁRIO DE POSTAGENS (planejado e publicado)
+${postagensTxt}
+
+## 4. TENDÊNCIAS ATUAIS CAPTURADAS (dados de hoje)
+
+### Google Trends (${canal.regiao})
+${porFonte("google")}
+
+### YouTube (vídeos em alta no nicho)
+${porFonte("youtube")}
+
+### Reddit (discussões quentes nas comunidades do nicho)
+${porFonte("reddit")}
+
+## 5. SUAS TAREFAS (responda todas, nesta ordem)
+
+### TAREFA A — DIAGNÓSTICO DO CONTEÚDO
+Analise o histórico de vídeos/roteiros e identifique:
+1. Padrões e temas recorrentes (o que o canal mais produz)
+2. Lacunas de conteúdo (temas do nicho que o canal ainda NÃO cobriu)
+3. Temas possivelmente saturados (repetidos demais recentemente)
+4. Equilíbrio entre formatos (tutorial, lista, análise, tendência, etc.)
+
+### TAREFA B — CRUZAMENTO COM TENDÊNCIAS
+Cruze as tendências da seção 4 com o perfil do canal e identifique as 5 tendências
+com maior potencial de vídeo, explicando o porquê de cada uma (relevância para o
+público, janela de oportunidade, concorrência provável).
+
+### TAREFA C — 10 IDEIAS DE NOVOS VÍDEOS
+Sugira exatamente 10 ideias de vídeos novos. Para CADA ideia, entregue:
+- **Título** (40-65 caracteres, otimizado para CTR, em português brasileiro)
+- **Gancho de abertura** (a primeira frase falada do vídeo, 1-2 linhas)
+- **Formato**: tendencia | tutorial | lista | analise | bastidores | comparativo
+- **Framework narrativo**: PAS, Jornada do Herói, Listicle ou Tutorial
+- **Keywords-alvo** (3-5)
+- **Baseado em**: qual tendência ou lacuna do diagnóstico originou a ideia
+- **Justificativa estratégica** (1-2 linhas: por que ESTE vídeo, AGORA)
+
+Regras:
+- Nenhuma ideia pode repetir tema já produzido (seção 2), a menos que seja uma
+  atualização com ângulo claramente novo (nesse caso, diga qual)
+- Pelo menos 4 ideias devem vir das tendências atuais (seção 4)
+- Pelo menos 2 ideias devem preencher lacunas do diagnóstico (Tarefa A)
+- Varie os formatos — não sugira 10 vídeos do mesmo tipo
+
+### TAREFA D — PRIORIZAÇÃO
+Das 10 ideias, escolha as 3 que devem ser produzidas PRIMEIRO considerando a
+frequência de ${dados.frequencia} do canal. Ordene por urgência (tendências têm
+janela curta) e explique a ordem.
+
+### TAREFA E — VISÃO DE MÉDIO PRAZO
+Sugira 1-2 séries ou playlists (3-5 vídeos cada) que o canal poderia criar com
+base nos padrões de sucesso identificados, para aumentar sessões de visualização.
+
+## FORMATO DE SAÍDA
+Use títulos e listas em Markdown, em português brasileiro. Seja específico e
+acionável — nada de conselhos genéricos como "poste com consistência".
+
+## DADOS EXTRAS DO YOUTUBE STUDIO (cole abaixo se tiver)
+[cole aqui views, CTR, retenção média e vídeos com melhor desempenho — opcional]`;
 }
 
 export function buildPromptMiniaturas(canal: CanalProfile, titulo: string): string {

@@ -50,21 +50,28 @@ npm run dev
 |------|--------|-----------|
 | `/api/canal` | GET/POST | Lê e salva o perfil do canal (registro único, id=1) |
 | `/api/tendencias` | GET | Lista tendências com filtro `?fonte=google\|youtube\|reddit` |
-| `/api/tendencias/atualizar` | POST | Dispara scraping em paralelo das 3 fontes |
+| `/api/tendencias/atualizar` | POST | Dispara scraping das 3 fontes (Promise.allSettled); substitui os registros por fonte (sem duplicar) e retorna `{ google, youtube, reddit, total, erros? }` — `erros` é exibido nas páginas Dashboard/Tendências |
 | `/api/roteiro` | GET/POST/PUT/DELETE | CRUD de roteiros + geração de prompt |
 | `/api/calendario` | GET/POST/PUT/DELETE | CRUD de postagens + geração do calendário |
+| `/api/estrategia` | GET | Monta o prompt geral de estratégia (`buildPromptEstrategia`) com canal + roteiros + postagens + tendências do banco |
+| `/api/subreddits` | GET | Busca comunidades reais no Reddit (`?q=tema`), usada na página Configurações |
+| `/api/keywords` | GET | Sugestões de keywords via autocomplete do YouTube (`?q=...&nicho=...`) |
 
 ### Scraping (`src/lib/scraping/`)
 
-- `googleTrends.ts` — RSS público do Google Trends (`trends.google.com/trending/rss?geo=BR`)
-- `youtube.ts` — YouTube Data API v3 com chave (se disponível) ou scraping HTML público
-- `reddit.ts` — Reddit JSON API sem auth (`reddit.com/r/{sub}/hot.json`); `sugerirSubreddits()` mapeia nichos para subreddits
+Tipos compartilhados (`TrendItem`, `SubredditInfo`) em `types.ts`. Os scrapers **lançam Error** com mensagem descritiva quando a fonte falha (não retornam `[]` silenciosamente) — a rota `/api/tendencias/atualizar` captura e repassa em `erros`.
+
+- `googleTrends.ts` — RSS público do Google Trends (`trends.google.com/trending/rss?geo=BR`); extrai também notícia relacionada (`ht:news_item_title`) e thumbnail (`ht:picture`)
+- `youtube.ts` — YouTube Data API v3 com chave (se disponível) ou scraping HTML público (`ytInitialData`); filtra Shorts e deduplica por videoId
+- `reddit.ts` — o endpoint JSON (`/r/{sub}/hot.json`) costuma ser bloqueado sem OAuth (403); o código tenta JSON e cai para o **feed RSS/Atom** (`/r/{sub}/hot.rss`), que continua aberto. Flag de módulo `jsonDisponivel` memoriza o bloqueio para não desperdiçar requisições (rate-limit agressivo — chamadas são sequenciais com 400ms de intervalo). `sugerirSubreddits()` mapeia nichos → subreddits reais (comparação sem acentos); `buscarSubreddits(q)` pesquisa comunidades (JSON com nº de inscritos, ou RSS sem)
 
 ### Geração de Prompts (`src/lib/promptBuilder.ts`)
 
 `buildPromptRoteiro(canal, params)` — gera prompt completo (PT-BR) para colar em Claude.ai / ChatGPT. Inclui perfil do canal, framework narrativo (PAS/HEROI/LISTICLE/TUTORIAL), marcadores B-roll, loops abertos e interrupções de padrão. Não chama nenhuma API de IA.
 
 `buildPromptMiniaturas(canal, titulo)` — gera prompt para Midjourney/DALL-E.
+
+`buildPromptEstrategia(canal, dados)` — o "prompt geral": perfil do canal + histórico de roteiros/postagens + tendências das 3 fontes, com 5 tarefas (diagnóstico do conteúdo, cruzamento com tendências, 10 ideias de vídeos, priorização, séries). Exposto em `/api/estrategia` e na página `/estrategia` com botão de copiar.
 
 ### Calendário Estratégico (`src/lib/calendarioStrategy.ts`)
 

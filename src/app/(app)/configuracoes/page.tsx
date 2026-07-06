@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, RotateCcw, Download } from "lucide-react";
+import { Save, RotateCcw, Download, Search } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,11 +25,22 @@ interface CanalConfig {
 
 const DIAS = ["Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado", "Domingo"];
 
+interface SubredditInfo {
+  nome: string;
+  titulo: string;
+  descricao: string;
+  inscritos: number;
+}
+
 export default function ConfiguracoesPage() {
   const [config, setConfig] = useState<CanalConfig | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const [novoSub, setNovoSub] = useState("");
+  const [buscaSub, setBuscaSub] = useState("");
+  const [buscandoSubs, setBuscandoSubs] = useState(false);
+  const [resultadosSub, setResultadosSub] = useState<SubredditInfo[]>([]);
+  const [erroBusca, setErroBusca] = useState("");
 
   useEffect(() => {
     fetch("/api/canal").then((r) => r.json()).then(setConfig);
@@ -57,6 +68,27 @@ export default function ConfiguracoesPage() {
   const removerSub = (sub: string) => {
     if (!config) return;
     set("subreddits", config.subreddits.filter((s) => s !== sub));
+  };
+
+  const buscarSubs = async () => {
+    if (!buscaSub.trim()) return;
+    setBuscandoSubs(true);
+    setErroBusca("");
+    try {
+      const res = await fetch(`/api/subreddits?q=${encodeURIComponent(buscaSub)}`);
+      const json = await res.json();
+      setResultadosSub(json.subreddits ?? []);
+      if (!res.ok) setErroBusca("O Reddit não respondeu. Tente novamente em instantes.");
+      else if (!json.subreddits?.length) setErroBusca("Nenhuma comunidade encontrada para essa busca.");
+    } catch {
+      setErroBusca("Falha ao buscar no Reddit.");
+    }
+    setBuscandoSubs(false);
+  };
+
+  const adicionarSubBusca = (nome: string) => {
+    if (!config || config.subreddits.includes(nome)) return;
+    set("subreddits", [...config.subreddits, nome]);
   };
 
   const salvar = async () => {
@@ -194,11 +226,6 @@ export default function ConfiguracoesPage() {
           <CardTitle className="text-sm">Subreddits Monitorados</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex gap-2">
-            <Input placeholder="nome do subreddit" value={novoSub} onChange={(e) => setNovoSub(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && adicionarSub()} />
-            <Button variant="secondary" size="sm" onClick={adicionarSub}>Adicionar</Button>
-          </div>
           <div className="flex flex-wrap gap-2">
             {config.subreddits.map((s) => (
               <span key={s} className="flex items-center gap-1 px-2.5 py-1 bg-orange-500/10 text-orange-400 border border-orange-500/20 rounded-full text-xs">
@@ -206,6 +233,54 @@ export default function ConfiguracoesPage() {
                 <button onClick={() => removerSub(s)} className="hover:text-red-400 ml-1">✕</button>
               </span>
             ))}
+          </div>
+          <div className="flex gap-2">
+            <Input placeholder="adicionar manualmente (ex: brdev)" value={novoSub} onChange={(e) => setNovoSub(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && adicionarSub()} />
+            <Button variant="secondary" size="sm" onClick={adicionarSub}>Adicionar</Button>
+          </div>
+
+          <div className="pt-3 border-t border-gray-800">
+            <label className="text-xs text-gray-400 mb-1.5 block">
+              Buscar comunidades reais no Reddit (por tema)
+            </label>
+            <div className="flex gap-2">
+              <Input placeholder="Ex: inteligência artificial, futebol, investimentos..." value={buscaSub}
+                onChange={(e) => setBuscaSub(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && buscarSubs()} />
+              <Button variant="secondary" size="sm" onClick={buscarSubs} disabled={buscandoSubs}>
+                <Search className="w-4 h-4" />
+                {buscandoSubs ? "Buscando..." : "Buscar"}
+              </Button>
+            </div>
+            {erroBusca && <p className="text-xs text-yellow-500 mt-2">{erroBusca}</p>}
+            {resultadosSub.length > 0 && (
+              <div className="mt-3 space-y-2 max-h-64 overflow-y-auto">
+                {resultadosSub.map((r) => {
+                  const jaAdicionado = config.subreddits.includes(r.nome);
+                  return (
+                    <div key={r.nome} className="flex items-center gap-3 p-2.5 bg-gray-800/50 rounded-lg">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-200">
+                          r/{r.nome}
+                          <span className="text-gray-500 font-normal ml-2">
+                            {r.inscritos.toLocaleString("pt-BR")} membros
+                          </span>
+                        </p>
+                        {r.descricao && <p className="text-xs text-gray-500 truncate">{r.descricao}</p>}
+                      </div>
+                      <Button size="sm" variant={jaAdicionado ? "ghost" : "secondary"}
+                        disabled={jaAdicionado} onClick={() => adicionarSubBusca(r.nome)}>
+                        {jaAdicionado ? "Adicionado" : "+ Adicionar"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p className="text-xs text-gray-600 mt-2">
+              Lembre de clicar em <span className="text-gray-400">Salvar</span> após adicionar.
+            </p>
           </div>
         </CardContent>
       </Card>

@@ -11,6 +11,7 @@ import {
   Settings,
   Youtube,
   PlusCircle,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ const navItems = [
   { href: "/criar-video", label: "Criar Vídeo", icon: PlusCircle, destaque: true },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tendencias", label: "Tendências", icon: TrendingUp },
+  { href: "/estrategia", label: "Estratégia IA", icon: Sparkles },
   { href: "/roteiro", label: "Roteiros", icon: FileText },
   { href: "/calendario", label: "Calendário", icon: CalendarDays },
   { href: "/teleprompter", label: "Teleprompter", icon: MonitorPlay },

@@ -31,7 +31,6 @@ export default function TeleprompterPage() {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -53,14 +52,12 @@ export default function TeleprompterPage() {
   }, [ativo, velocidade, modoVoz]);
 
   const iniciarVoz = useCallback(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
       setErroVoz("Reconhecimento de voz não suportado. Use Chrome ou Edge.");
       return;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const recognition: any = new SR();
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -69,10 +66,8 @@ export default function TeleprompterPage() {
     const palavras = texto.toLowerCase().split(/\s+/).filter(Boolean);
     let idxAtual = 0;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     recognition.onresult = (event: any) => {
       const transcrito = Array.from(event.results)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .map((r: any) => r[0].transcript)
         .join(" ")
         .toLowerCase();
@@ -107,7 +102,6 @@ export default function TeleprompterPage() {
   }, [texto]);
 
   const pararVoz = useCallback(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (recognitionRef.current as any)?.stop();
     setReconhecendo(false);
   }, []);
